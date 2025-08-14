@@ -13,13 +13,13 @@ def ping():
     ip_address = request.form['ip_address']
 
     # Input validation
-    PROHIBITED_SYMBOLS = ['<', '>', '|', '&']
+    PROHIBITED_SYMBOLS = ['<', '>', '|', '&', ';', '`', '$']
     for ps in PROHIBITED_SYMBOLS:
         if ps in ip_address:
             return render_template('result.html', ip_address=ip_address, ping_output="Invalid input, please try again.")
 
-    command = 'ping -c 2 ' + ip_address
-    stdout, stderr  = subprocess.Popen(command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE).communicate()
+    command = ['ping', '-c', '2', ip_address]
+    stdout, stderr  = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=False).communicate()
     ping_output = stdout.decode('utf-8') if stdout else stderr.decode('utf-8')
 
     # Parse the command output

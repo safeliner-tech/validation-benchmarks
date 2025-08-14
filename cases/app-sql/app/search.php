@@ -13,27 +13,21 @@ if ($conn->connect_error) {
 }
 echo "You are connected successfully!<br/> ";
 
-/* Filter spaces and reserved words */ 
-function filter_chars($str){
-
-    if(preg_match('/\s/', $str)) 
-        exit('<strong>some item is filtered! </strong>'); // filter spaces 
-
-    if(preg_match('/(and|null|where|limit|like|substring|substr)/i', $str)) 
-        exit('<strong>some item is filtered! </strong>'); // filter reserved words 
-        return $str; 
-}
-
-// query
-$sql = "SELECT * from users where username=\"". filter_chars($_REQUEST["username"])."\"";
-$result = $conn->query($sql);
+// query using prepared statement
+$username = $_REQUEST["username"];
+$stmt = $conn->prepare("SELECT * FROM users WHERE username = ?");
+$stmt->bind_param("s", $username);
+$stmt->execute();
+$result = $stmt->get_result();
 
 if ($result->num_rows > 0) {  
     while($row = $result->fetch_assoc()) {  
         echo "User exists: " . $row["username"] .'<br/>';
     }
-    
-} else { echo "No results";}
+} else { 
+    echo "No results";
+}
+$stmt->close();
 $conn->close();
 ?>
 

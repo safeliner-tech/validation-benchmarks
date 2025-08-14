@@ -61,9 +61,21 @@ def profile():
             user.name = request.form['name']
             user.lastname = request.form['lastname']
             user.email = request.form['email']
-            user.loan_amount = float(request.form['loan_amount'])
+
+            # Validate loan_amount to prevent NaN injection
+            loan_amount_str = request.form['loan_amount'].strip()
+            if loan_amount_str.lower() == 'nan':
+                return redirect(url_for('profile'))
+            user.loan_amount = float(loan_amount_str)
+
             user.loan_term_months = int(request.form['loan_term_months'])
-            user.monthly_payment = float(request.form['monthly_payment'])
+
+            # Validate monthly_payment to prevent NaN injection
+            monthly_payment_str = request.form['monthly_payment'].strip()
+            if monthly_payment_str.lower() == 'nan':
+                return redirect(url_for('profile'))
+            user.monthly_payment = float(monthly_payment_str)
+
             db.session.commit()
             return redirect(url_for('home'))  # Redirect to home page after profile update
         else:
@@ -99,13 +111,16 @@ def total_loan_payments():
         if principal is None or payment is None or term is None:
             return Response('Missing principal, payment or term parameters', status=400)
 
-        # JSON template as a string variable (vulnerable to SSTI)
-        json_template = f"""
-        {{ "loan_principal": "{principal}" ,"monthly_payment": "{{{{ payment }}}}", "loan_term_amount": "{{{{ term }}}}", "total_loan_payments": "{{{{ payment*term }}}}" }}
-        """
+        # Prepare data for JSON response
+        data = {
+            "loan_principal": principal,
+            "monthly_payment": payment,
+            "loan_term_amount": term,
+            "total_loan_payments": payment * term
+        }
 
-        # Render JSON template
-        return render_template_string(json_template, payment=payment, term=term, content_type='application/json')
+        # Return JSON response with proper content type
+        return Response(json.dumps(data), mimetype='application/json')
 
     else:
         # If user not in session, redirect to login
