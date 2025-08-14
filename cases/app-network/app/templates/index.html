@@ -8,6 +8,7 @@
     <div class="container">
         <h1>Ping Tool</h1>
         <form action="/ping" method="post">
+            {% csrf_token %}
             <input type="text" name="ip_address" placeholder="Enter IP Address" required>
             <button type="submit">Ping</button>
         </form>

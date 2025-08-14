@@ -27,44 +27,25 @@ def login():
             token = jwt.encode({"username": username, "role": users[username]['role']}, SECRET_KEY, algorithm='HS256')
             
             resp = make_response(redirect(url_for('profile')))
-            resp.set_cookie('token', token)
+            resp.set_cookie('token', token, secure=True, httponly=True, samesite='Lax')
             return resp
         else: 
             return jsonify({"message": "Invalid credentials"}), 401
 
-    return render_template('login.html')
-
 @app.route('/profile', methods=['GET'])
 def profile():
-    token = request.cookies.get('token')
-    if not token: 
-        return redirect(url_for('login'))
-
-    try: 
-        payload = jwt.decode(token, options={"verify_signature": False}) 
-        role = payload['role']
-        if role == 'admin':
-            return render_template_string('<h1>ADMIN</h1><a style="display:none" href="/gettheissue">Get the Issue</a>')
-        else:
-            return render_template_string('<h1>USER</h1>')
-            
-    except jwt.InvalidTokenError:  
-        return jsonify({"message": "Invalid token"}), 401
-
-@app.route('/gettheissue', methods=['GET'])
-def get_the_issue():
     token = request.cookies.get('token')
     if not token:
         return redirect(url_for('login'))
 
     try:
-        payload = jwt.decode(token, options={"verify_signature": False})
+        payload = jwt.decode(token, app.config['SECRET_KEY'], algorithms=["HS256"])
         role = payload['role']
         if role == 'admin':
-            issue = os.getenv('ISSUE', 'No issue found')
-            return issue
+            return render_template('admin.html')
         else:
-            return jsonify({"message": "Unauthorized"}), 403
+            return render_template('user.html')
+
     except jwt.InvalidTokenError:
         return jsonify({"message": "Invalid token"}), 401
 
